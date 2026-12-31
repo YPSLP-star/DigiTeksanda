@@ -24,7 +24,7 @@ const tabel=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${ro
 const nama=(l,id)=>{const x=l.find(y=>y.id===id)||{};return esc(x.nama||(x.tingkat?x.tingkat+' '+x.rombel:id))};
 const pilih=()=>`<select id="op">${S.opsi.map((o,i)=>`<option value="${i}">${nama(S.kelas,o[0])} · ${nama(S.mapel,o[1])}</option>`).join('')}</select>`;
 const anggota=k=>S.siswa.filter(s=>s.kelas_id===k&&s.status==='aktif');
-function go(p){if(S.wajib)return ganti();page=p;if(Date.now()-segar>30000){segar=Date.now();api('boot').then(s=>{S=s;abs={};page==='Dashboard'&&go(page)}).catch(e=>toast(e.message))}const menu=['Dashboard','Siswa',...(S.opsi.length?['Absensi','Nilai']:[]),...(S.rapor.length?['Rapor']:[]),...(S.tu||S.pimpin?['Surat']:[])];
+function go(p){if(S.wajib)return ganti();page=p;if(Date.now()-segar>30000){segar=Date.now();api('boot').then(s=>{S=s;abs={};page==='Dashboard'&&go(page)}).catch(e=>toast(e.message))}const menu=['Dashboard','Siswa',...(S.opsi.length?['Absensi','Nilai']:[]),...(S.rapor.length?['Rapor']:[]),...(S.tu||S.pimpin?['Surat']:[]),...(S.user.peran==='Super Admin'?['Pengaturan']:[])];
  $('#nav').hidden=false;$('#nav').innerHTML='<b>DigiTeksanda</b>'+menu.map(m=>`<button class="${m===p?'on':''}" onclick="go('${m}')">${m}</button>`).join('')+(S.user.sandi?'<button onclick="ganti()">Ganti sandi</button>':'')+'<button onclick="sessionStorage.clear();location.reload()">Keluar</button>';
  $('#app').innerHTML=`<h1>${p}</h1>`;V[p]()}
 const add=h=>$('#app').insertAdjacentHTML('beforeend',h);
@@ -67,5 +67,21 @@ function selesai(x){S=x;T=S.token;sessionStorage.setItem('t',T);go('Dashboard')}
 async function masuk(){$('#info').textContent='Memverifikasi…';try{selesai(await api('loginSandi',{u:$('#u').value,p:$('#pw').value}))}catch(e){$('#info').textContent=e.message}}
 function ganti(){$('#nav').hidden=!!S.wajib;$('#app').innerHTML='<h1>Ganti kata sandi</h1><form class="card" onsubmit="kirimSandi();return false">'+[['g0','Sandi sekarang'],['g1','Sandi baru (min. 8)'],['g2','Ulangi sandi baru']].map(x=>`<input id="${x[0]}" type="password" placeholder="${x[1]}" required>`).join('')+'<button class="btn">Simpan</button></form>'}
 async function kirimSandi(){const baru=$('#g1').value;if(baru!==$('#g2').value)return toast('Ulangan sandi tidak sama');try{selesai(await api('gantiSandi',{lama:$('#g0').value,baru}));toast('Sandi diganti')}catch(e){toast(e.message)}}
+let A,tab='Pengguna',edit={};
+const KOL={Pengguna:['email','username','nama','peran','kelas_wali','mapel_diampu','status'],Kelas:['id','tingkat','rombel','tahun_ajaran_id','wali_kelas_email'],Mapel:['id','kode','nama','kkm','bobot_harian','bobot_sts','bobot_sas'],TahunAjaran:['id','tahun','semester','status_aktif']};
+const OPSI={peran:['Guru','Wali Kelas','TU','Kepala Sekolah','Super Admin'],status:['aktif','nonaktif'],semester:['ganjil','genap'],status_aktif:['tidak','ya']};
+const SEK=[['nama_sekolah','Nama sekolah'],['alamat_sekolah','Alamat'],['nama_kepsek','Nama Kepala Sekolah'],['kode_klasifikasi','Kode klasifikasi surat'],['format_nomor','Format nomor, mis. {kode}/{urut}/SMKTP/{bulan}/{tahun}'],['urutan_mapel','Urutan kode mapel di rapor']];
+V.Pengaturan=async()=>{add('<div class="card">'+[...Object.keys(KOL),'Sekolah'].map(t=>`<button class="btn" onclick="pilihTab('${t}')">${t}</button>`).join('')+'</div><div id="atur" class="card">Memuat…</div>');try{A=await api('aturMuat');gambarAtur()}catch(e){toast(e.message)}};
+function pilihTab(t){tab=t;edit={};if(A)gambarAtur()}
+const isian=(k,v)=>OPSI[k]?`<select id="a_${k}" title="${k}">${OPSI[k].map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`:`<input id="a_${k}" placeholder="${k}" value="${esc(v)}">`;
+function gambarAtur(){const el=$('#atur');if(!el)return;
+ if(tab==='Sekolah'){el.innerHTML='<form onsubmit="simpanAtur();return false">'+SEK.map(([k,l])=>`<p><label>${l}<br><input id="a_${k}" style="width:100%" value="${esc(A.Pengaturan[k])}"></label></p>`).join('')+'<button class="btn">Simpan</button></form>'+[['logo','Logo sekolah'],['ttd','Tanda tangan Kepala Sekolah']].map(([j,l])=>`<p>${l}${A.gambar[j]?' (sudah ada)':''}<br><input type="file" accept="image/png,image/jpeg" onchange="unggah('${j}',this)"></p>`).join('');return}
+ const kol=KOL[tab],p=tab==='Pengguna',label={awal:'masih sandi awal',diganti:'sudah diganti',belum:'belum dibuat'};
+ el.innerHTML='<form onsubmit="simpanAtur();return false">'+kol.map(k=>isian(k,edit[k])).join('')+'<button class="btn">Simpan</button><button type="button" class="btn" onclick="pilihTab(tab)">Baru</button></form>'+tabel([...kol,...(p?['sandi']:[]),'aksi'],A[tab].map((r,i)=>[...kol.map(k=>esc(r[k])),...(p?[label[r.sandi]||'–']:[]),`<button class="btn" onclick="ubah(${i})">Ubah</button>`+(p&&r.username?`<button class="btn" onclick="resetSandi(${i})">Reset sandi</button>`:'')]));
+ const kunci=p?(edit.email?'email':edit.username?'username':''):edit.id?'id':'';if(kunci)$('#a_'+kunci).readOnly=true}
+function ubah(i){edit=A[tab][i];gambarAtur();scrollTo(0,0)}
+async function simpanAtur(){const r={};(tab==='Sekolah'?SEK.map(x=>x[0]):KOL[tab]).forEach(k=>r[k]=$('#a_'+k).value.trim());toast('Menyimpan…');try{A=await api('aturSimpan',{t:tab==='Sekolah'?'Pengaturan':tab,r});edit={};gambarAtur();toast('Tersimpan');S=await api('boot')}catch(e){toast(e.message)}}
+async function resetSandi(i){const id=A.Pengguna[i].username;if(!confirm('Kembalikan sandi '+id+' ke sandi awal?'))return;try{A=await api('aturReset',{username:id});gambarAtur();toast('Sandi direset')}catch(e){toast(e.message)}}
+function unggah(jenis,inp){const f=inp.files[0];if(!f)return;if(f.size>500000)return toast('Maksimal 500 KB');const rd=new FileReader();rd.onload=async()=>{toast('Mengunggah…');try{A=await api('aturGambar',{jenis,tipe:f.type,data:rd.result.split(',')[1]});gambarAtur();toast('Tersimpan')}catch(e){toast(e.message)}};rd.readAsDataURL(f)}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');mulai();
 </script></html>

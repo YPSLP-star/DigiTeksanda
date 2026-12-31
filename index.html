@@ -12,7 +12,7 @@ input,select,.btn{font:inherit;padding:9px;border:1px solid #bec9c7;border-radiu
 #toast{position:fixed;right:12px;top:12px;background:#061d2e;color:#fff;padding:10px 16px;border-radius:8px;z-index:9}#toast:empty{display:none}
 @media print{@page{size:landscape}nav,.btn,select,#toast,#cat,#leger td:last-child,#leger th:last-child{display:none!important}main{margin:0!important}body{background:#fff}h1{color:#000;text-shadow:none}.card{overflow:visible;box-shadow:none}#leger th,#leger td{padding:2px;font-size:10px;white-space:normal}}
 @media(max-width:700px){nav{inset:auto 0 0 0;width:auto;display:flex;overflow-x:auto;padding:4px;z-index:5}nav b{display:none}nav button{text-align:center;border-left:0;border-top:3px solid transparent;font-size:12px}main{margin:0;padding:12px 12px 80px}}</style>
-<nav id="nav" hidden></nav><main id="app"><h1>DigiTeksanda</h1><div class="card"><p id="info">Memuat…</p><div id="gbtn"></div></div></main><div id="toast" role="status"></div>
+<nav id="nav" hidden></nav><main id="app"><h1>DigiTeksanda</h1><div class="card"><p id="info">Memuat…</p><div id="gbtn"></div><p>Sistem administrasi sekolah SMK Tekstil Pandaan.</p><p><a href="privacy.html">Kebijakan Privasi</a></p></div></main><div id="toast" role="status"></div>
 <script src="config.js"></script><script>
 let S,T=sessionStorage.getItem('t'),page='Dashboard',abs={},segar=Date.now();
 const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
